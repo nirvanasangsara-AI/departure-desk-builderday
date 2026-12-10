@@ -27,3 +27,5 @@ npm test
 npm run dev
 npm run build
 ```
+
+The full-screen alert contains no action card: large title text sits directly over the animated scene. The headline glyphs are a self-hosted [Black Han Sans](https://github.com/google/fonts/tree/main/ofl/blackhansans) web subset. The authors' license is included in `public/fonts/black-han-sans-OFL.txt`.

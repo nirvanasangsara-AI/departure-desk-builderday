@@ -74,16 +74,12 @@
 </main>
 <dialog id="motion-cue" class="cue" aria-labelledby="cue-title" aria-describedby="cue-detail">
   <div class="cue-atmosphere" aria-hidden="true"></div>
-  <div class="cue-slice" aria-hidden="true"></div>
   <canvas id="cue-canvas" aria-hidden="true"></canvas>
-  <span id="cue-sticker" class="cue-sticker" aria-hidden="true"></span>
-  <section class="cue-card">
-    <div class="cue-kicker"><span id="cue-kind"></span><span>가상 알림</span></div>
-    <h2 id="cue-title"></h2>
+  <div class="cue-screen">
+    <h2 id="cue-title"><span id="cue-lead"></span> <span id="cue-hit"></span></h2>
     <p id="cue-detail"></p>
-    <div class="cue-timing"><span id="cue-timing-label"></span><strong id="cue-time"></strong><span>KST</span></div>
-    <div class="cue-actions"><button type="button" id="cue-primary" class="action"></button><button type="button" id="cue-close" class="action">확인하고 닫기</button></div>
-  </section>
+    <div class="cue-actions"><button type="button" id="cue-primary"></button><button type="button" id="cue-close">닫기 <span aria-hidden="true">×</span></button></div>
+  </div>
 </dialog>
 <script type="module" src="/src/main.js"></script>
 </body>

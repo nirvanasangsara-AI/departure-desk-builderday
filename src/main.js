@@ -152,14 +152,15 @@ function openCue(scene,scenario=state,apply=false,audio=null){
   if(dlg.open)return;
   const p=presets[scenario.preset];
   const d=routeDecision(scenario);
+  const departure=formatSeoul(scenario.depart_at);
   const copy={
-    float:{kind:'01 / 준비',sticker:'ON DECK',title:'곧 출발할 시간이에요',detail:`${p.title}에 갈 준비를 해두세요. 입구는 ${p.entrance}입니다.`,timing:'권장 출발 시각',time:formatSeoul(scenario.depart_at),action:'확인했어요'},
-    cut:{kind:'02 / 교통 지연',sticker:'SLASH!',title:'계속 가면 늦어요',detail:`${p.title} · ${d.detail.replace('\n',' / ')}. 다른 경로로 바꾸면 시간을 만회할 수 있어요.`,timing:'기존 경로의 권장 출발',time:formatSeoul(scenario.depart_at),action:apply&&d.offerAlternate?`대체 경로 선택 · ${d.recover}분 단축`:'대체 경로 알아보기'},
-    ice:{kind:'03 / 지금 출발',sticker:'CRACK!',title:'지금 출발하세요',detail:`${p.title}에 맞추려면 지금 나가야 해요. 도착 후 ${p.entrance}로 가세요.`,timing:'지금 나갈 시각',time:formatSeoul(scenario.depart_at),action:state.stage==='planned'?'출발 시작':'확인했어요'},
-    arrived:{kind:'04 / 현장 도착',sticker:'MADE IT',title:'현장에 도착했어요',detail:`${p.title} · ${p.entrance}. 실제로 참석했다면 개인 방문 기록에 표시할 수 있어요. 루마 공식 체크인은 별도입니다.`,timing:'행사 시작 시각',time:formatSeoul(scenario.event_at),action:state.stage==='arrived'?'개인 참석 기록':'확인했어요'}
+    float:{lead:'슬슬',hit:'준비.',detail:`${p.title} · ${departure} 출발`,action:'준비한다'},
+    cut:{lead:'길을',hit:'바꿔.',detail:`${d.detail.split('\n')[0]} · 다른 길로 ${d.recover}분 단축`,action:'다른 길로 간다'},
+    ice:{lead:'지금',hit:'나가.',detail:`${departure} 출발 · ${p.entrance}`,action:'나간다'},
+    arrived:{lead:'여기',hit:'도착.',detail:`${p.title} · ${p.entrance}`,action:'개인 참석 기록'}
   }[scene];
   dlg.dataset.scene=scene;
-  for(const [id,value] of Object.entries({'cue-kind':copy.kind,'cue-sticker':copy.sticker,'cue-title':copy.title,'cue-detail':copy.detail,'cue-timing-label':copy.timing,'cue-time':copy.time,'cue-primary':copy.action}))el(id).textContent=value;
+  for(const [id,value] of Object.entries({'cue-lead':copy.lead,'cue-hit':copy.hit,'cue-detail':copy.detail,'cue-primary':copy.action}))el(id).textContent=value;
   cueAction=async()=>{
     if(display||busy)return;
     if(scene==='cut'){
@@ -167,7 +168,7 @@ function openCue(scene,scenario=state,apply=false,audio=null){
     }else if(scene==='ice'&&state.stage==='planned')await mutate({stage:'en_route'});
     else if(scene==='arrived'&&state.stage==='arrived')await mutate({stage:'attended'});
   };
-  el('cue-primary').hidden=display;
+  el('cue-primary').hidden=display||(scene==='ice'&&state.stage!=='planned')||(scene==='arrived'&&state.stage!=='arrived');
   dlg.showModal();
   const stopMotion=playCue(el('cue-canvas'),scene);
   const stopAudio=playCueSound(audio,scene);
