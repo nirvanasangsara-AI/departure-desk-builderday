@@ -19,7 +19,7 @@
 <main class="wrap">
   <section class="intro">
     <div><p class="eyebrow"><span></span>다음 일정을 위한 이동 비서</p><h1>지금, 나가야 할까?</h1>
-    <p class="intro-copy">일정 시각과 이동·체크인 시간을 한 번에 계산합니다.<br class="desktop"> 조건이 바뀌면 출발 안내가 바로 따라옵니다.</p></div>
+    <p class="intro-copy">예상치 못한 지연이 생겼을 때, 그냥 기다릴지 다른 길로 갈지.<br class="desktop"> 남은 시간과 도착 예상 시각으로 판단하세요.</p></div>
     <span class="demo-tag">가상 일정 데모</span>
   </section>
   <div class="layout">
@@ -30,6 +30,7 @@
         <p class="event-line"><span id="event-time">19:30 시작</span><span class="divider"></span><span id="event-place">가상 라임타워</span></p>
         <div class="time-block"><p id="leave-label">권장 출발 시각</p><strong id="leave-time">18:46</strong><span>KST</span></div>
         <p class="advisory" id="advisory" aria-live="polite">이동 34분 + 체크인 여유 10분</p>
+        <div class="decision" aria-live="polite"><span id="decision-tag">상황 판단 · 가상 시계</span><strong id="decision-title">아직 여유 있어요</strong><p id="decision-detail"></p></div>
         <div class="steps" aria-label="여정 상태">
           <span data-step="planned" class="on">일정 확인</span><span data-step="en_route">이동 중</span><span data-step="arrived">도착</span><span data-step="attended">참석 기록</span>
         </div>
@@ -41,13 +42,26 @@
     </section>
     <aside class="side" aria-labelledby="scenario-title">
       <div class="section-label">TRY IT</div><h2 id="scenario-title">상황 바꿔보기</h2>
-      <p class="side-copy">가상 이동 조건으로 출발 시각이 바뀌는 걸 확인하세요.</p>
+      <p class="side-copy">지하철이 13분 지연되면? 다른 길이 나은지 직접 판단해 보세요.</p>
       <label for="preset">다음 일정</label>
       <select id="preset" aria-label="가상 일정" disabled><option value="builder">라임 빌더 모임 · 19:30</option><option value="meetup">모래 디자인 세션 · 20:00</option><option value="tour">스튜디오 데모 · 다음 날 10:30</option></select>
       <div class="test-grid"><button class="secondary action" id="traffic" type="button" disabled>교통 지연 +13분</button><button class="secondary action" id="test-clock" type="button" disabled>출발 시각 시험</button></div>
+      <button class="secondary action route-choice" id="route" type="button" hidden>대체 경로로 전환</button>
       <button class="primary action" id="advance" type="button" disabled>출발하기</button>
       <div class="links"><button class="text-button action" id="replay" type="button" disabled>초기화</button><a id="mirror" href="?view=display" target="_blank" rel="noopener">안내 화면 열기 <span aria-hidden="true">↗</span></a></div>
+      <div class="cue-demos" aria-label="모션 알림 미리보기">
+        <span>모션 알림 미리보기</span><div><button type="button" class="action" data-cue="float">준비</button><button type="button" class="action" data-cue="cut">지연</button><button type="button" class="action" data-cue="ice">지금 출발</button></div>
+      </div>
       <p id="save-status" class="save-status" role="status">가상 일정만 사용합니다.</p>
+      <details id="auth-box" hidden>
+        <summary>로그인해서 저장·동기화</summary>
+        <form id="auth-form">
+          <label for="auth-email">시연 계정 이메일</label><input type="email" id="auth-email" autocomplete="username" required>
+          <label for="auth-password">비밀번호</label><input type="password" id="auth-password" autocomplete="current-password" required>
+          <button type="submit" class="secondary action" id="auth-submit">로그인</button>
+        </form>
+      </details>
+      <button class="text-button action" id="sign-out" type="button" hidden>로그아웃</button>
     </aside>
   </div>
   <section class="footerline">
@@ -56,6 +70,19 @@
   </section>
   <noscript>이 데모를 사용하려면 JavaScript를 켜 주세요.</noscript>
 </main>
+<dialog id="motion-cue" class="cue" aria-labelledby="cue-title" aria-describedby="cue-detail">
+  <div class="cue-atmosphere" aria-hidden="true"></div>
+  <div class="cue-slice" aria-hidden="true"></div>
+  <canvas id="cue-canvas" aria-hidden="true"></canvas>
+  <span id="cue-sticker" class="cue-sticker" aria-hidden="true"></span>
+  <section class="cue-card">
+    <div class="cue-kicker"><span id="cue-kind"></span><span>가상 알림</span></div>
+    <h2 id="cue-title"></h2>
+    <p id="cue-detail"></p>
+    <div class="cue-timing"><span id="cue-timing-label"></span><strong id="cue-time"></strong><span>KST</span></div>
+    <div class="cue-actions"><button type="button" id="cue-primary" class="action"></button><button type="button" id="cue-close" class="action">확인하고 닫기</button></div>
+  </section>
+</dialog>
 <script type="module" src="/src/main.js"></script>
 </body>
 </html>

@@ -1,5 +1,6 @@
 import {createClient} from '@supabase/supabase-js';
-import { presets, order, labels, seed, calculateDeparture, formatSeoul, formatEvent, guidance, nextStage } from './journey.mjs';
+import { presets, order, labels, seed, calculateDeparture, formatSeoul, formatEvent, guidance, nextStage, routeDecision } from './journey.mjs';
+import {playCue} from './cue.mjs';
 import './style.css';
 
 const el = id => document.getElementById(id);
@@ -7,13 +8,14 @@ const display = new URLSearchParams(location.search).get('view')==='display';
 const valid = typeof import.meta.env.VITE_SUPABASE_URL==='string' && typeof import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY==='string' && import.meta.env.VITE_SUPABASE_URL.startsWith('https://') && import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY.startsWith('sb_publishable_');
 const supabase=valid?createClient(import.meta.env.VITE_SUPABASE_URL,import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,{auth:{autoRefreshToken:true,persistSession:true,detectSessionInUrl:false}}):null;
 let state={...seed(),depart_at:calculateDeparture(seed())}, uid=null, channel=null, busy=true, joined=false, clock=null;
+let cueCleanup=()=>{},cueAction=null;
 if(display) document.body.classList.add('display-mode');
 function setConnection(message,kind='waiting'){
   el('connection-text').textContent=message;
   el('connection').dataset.kind=kind;
 }
 function note(message){el('save-status').textContent=message;}
-function locked(){return busy||display||(supabase&&!uid);}
+function locked(){return busy||display;}
 function paint(){
   const p=presets[state.preset];
   const time=formatSeoul(state.depart_at);
@@ -30,8 +32,19 @@ function paint(){
   el('entrance').textContent=p.entrance;
   el('entrance-note').textContent=p.note;
   el('preset').value=state.preset;
+  const decision=routeDecision(state,clock);
+  el('decision-title').textContent=decision.title;
+  el('decision-detail').textContent=decision.detail;
+  el('decision-tag').textContent=decision.tag;
+  el('decision-title').parentElement.dataset.kind=decision.kind;
+  el('route').hidden=!decision.offerAlternate;
+  el('route').disabled=locked();
+  el('route').textContent=`대체 경로로 전환 · ${decision.recover}분 단축`;
   el('traffic').textContent=state.delay_minutes?'교통 지연 해제':'교통 지연 +13분';
-  el('test-clock').textContent=clock===null?'출발 시각 시험':'시험 알림 끄기';
+  el('auth-box').hidden=!supabase||Boolean(uid)||display;
+  el('sign-out').hidden=!supabase||!uid||display;
+  el('mirror').hidden=!uid||display;
+  el('test-clock').textContent='출발 알림 시험';
   el('test-clock').disabled=locked()||state.stage!=='planned';
   el('advance').textContent={planned:'출발하기',en_route:'도착 확인',arrived:'참석 기록',attended:'참석 기록 완료'}[state.stage];
   el('advance').disabled=locked()||state.stage==='attended';
@@ -54,7 +67,12 @@ function watch(){
   if(channel)return;
   channel=supabase.channel('departure-watch-'+uid)
     .on('postgres_changes',{event:'*',schema:'public',table:'departure_journeys',filter:'owner_id=eq.'+uid},
-      payload=>{ if(payload.new?.owner_id===uid){useRow(payload.new);note('Supabase Realtime 업데이트 수신');} })
+      payload=>{
+        if(payload.new?.owner_id!==uid)return;
+        const wasDelayed=state.delay_minutes>0;
+        useRow(payload.new);note('Supabase Realtime 업데이트 수신');
+        if(display&&!wasDelayed&&state.delay_minutes&&state.stage==='planned'&&routeDecision(state).offerAlternate)openCue('cut',state);
+      })
     .subscribe(status=>{
       joined=status==='SUBSCRIBED';
       if(joined){setConnection('Supabase 실시간 연결','live');load().catch(()=>{});}
@@ -62,13 +80,13 @@ function watch(){
     });
 }
 async function mutate(update,full=false){
-  if(busy||display||(supabase&&!uid))return;
-  if(!supabase){
+  if(locked())return;
+  if(!supabase||!uid){
     const changed={...(full?{}:state),...update};
     changed.depart_at=calculateDeparture(changed);
     changed.updated_at=new Date().toISOString();
     useRow(changed);
-    note('이 화면에서만 적용됐습니다. DB 저장·다른 탭 동기화는 미연결입니다.');
+    note('가상 체험에만 적용했습니다. 저장·다른 화면 동기화는 로그인 후 이용할 수 있습니다.');
     return;
   }
   busy=true;paint();note('Supabase에 저장 중…');
@@ -81,24 +99,19 @@ async function mutate(update,full=false){
   }catch{note('저장에 실패했습니다. 다시 시도해 주세요.');}
   finally{busy=false;paint();}
 }
+function preview(){
+  busy=false;
+  setConnection(supabase?'공개 체험 · 저장 안 함':'공개 체험 · DB 미연결','waiting');
+  note(display?'두 화면 동기화는 같은 브라우저에서 로그인한 뒤 이용하세요.':'계정 없이 체험할 수 있습니다. 저장·동기화는 로그인 후 이용하세요.');
+  paint();
+}
 async function begin(){
-  if(!supabase){
-    busy=false;
-    el('mirror').hidden=true;
-    setConnection('미리보기 · DB 미연결','waiting');
-    note('이 화면에서만 계산을 시험할 수 있어요. DB 저장과 실시간 동기화는 미연결입니다.');
-    paint();return;
-  }
+  if(!supabase){preview();return;}
   try {
     const initial=await supabase.auth.getSession();
-    let session=initial.data.session;
-    if(!session){
-      const auth=await supabase.auth.signInAnonymously();
-      if(auth.error)throw auth.error;
-      session=auth.data.session;
-    }
-    uid=session?.user.id;
-    if(!uid)throw new Error('No session');
+    if(initial.error)throw initial.error;
+    uid=initial.data.session?.user.id??null;
+    if(!uid){preview();return;}
     setConnection('Supabase 저장소 연결','waiting');
     let row=await load();
     if(!row){
@@ -109,13 +122,67 @@ async function begin(){
     note('가상 일정이 Supabase에 저장되었습니다.');
     busy=false;paint();watch();
   }catch{
-    setConnection('Supabase 연결 오류','error');note('연결하지 못했습니다. 페이지를 새로고침해 다시 시도하세요.');busy=true;paint();
+    uid=null;preview();setConnection('DB 연결 오류 · 체험 모드','error');
+    note('저장소에 연결하지 못했습니다. 이 화면에서는 체험을 계속할 수 있습니다.');
   }
 }
+el('auth-form').addEventListener('submit',async e=>{
+  e.preventDefault(); if(!supabase||busy)return;
+  const button=el('auth-submit');button.disabled=true;
+  try {
+    const {error}=await supabase.auth.signInWithPassword({email:el('auth-email').value.trim(),password:el('auth-password').value});
+    el('auth-password').value='';
+    if(error)throw error;
+    await begin();
+  }catch{note('로그인하지 못했습니다. 계정과 비밀번호를 확인하세요.');}
+  finally{button.disabled=false;}
+});
+el('sign-out').addEventListener('click',async()=>{
+  if(!supabase||!uid)return;
+  const {error}=await supabase.auth.signOut({scope:'local'});
+  if(error){note('로그아웃하지 못했습니다. 다시 시도해 주세요.');return;}
+  if(channel)await supabase.removeChannel(channel);
+  uid=null;channel=null;clock=null;state={...seed(),depart_at:calculateDeparture(seed())};preview();
+});
+function openCue(scene,scenario=state,apply=false){
+  const dlg=el('motion-cue');
+  if(dlg.open)dlg.close();
+  const p=presets[scenario.preset];
+  const d=routeDecision(scenario);
+  const copy={
+    float:{kind:'01 / 준비',sticker:'ON DECK',title:'곧 출발할 시간이에요',detail:`${p.title}에 갈 준비를 해두세요. 입구는 ${p.entrance}입니다.`,timing:'권장 출발 시각',time:formatSeoul(scenario.depart_at),action:'확인했어요'},
+    cut:{kind:'02 / 교통 지연',sticker:'?!',title:'계속 가면 늦어요',detail:`${p.title} · ${d.detail.replace('\n',' / ')}. 다른 경로로 바꾸면 시간을 만회할 수 있어요.`,timing:'기존 경로의 권장 출발',time:formatSeoul(scenario.depart_at),action:apply&&d.offerAlternate?`대체 경로 선택 · ${d.recover}분 단축`:'대체 경로 알아보기'},
+    ice:{kind:'03 / 지금 출발',sticker:'CRACK!',title:'지금 출발하세요',detail:`${p.title}에 맞추려면 지금 나가야 해요. 도착 후 ${p.entrance}로 가세요.`,timing:'지금 나갈 시각',time:formatSeoul(scenario.depart_at),action:state.stage==='planned'?'출발 시작':'여정 상태 보기'}
+  }[scene];
+  dlg.dataset.scene=scene;
+  for(const [id,value] of Object.entries({'cue-kind':copy.kind,'cue-sticker':copy.sticker,'cue-title':copy.title,'cue-detail':copy.detail,'cue-timing-label':copy.timing,'cue-time':copy.time,'cue-primary':copy.action}))el(id).textContent=value;
+  cueAction=async()=>{
+    if(display||busy)return;
+    if(scene==='cut'){
+      if(d.offerAlternate)await mutate({base_eta:d.alternateEta,delay_minutes:0});
+    }else if(scene==='ice'&&state.stage==='planned')await mutate({stage:'en_route'});
+  };
+  el('cue-primary').hidden=display;
+  dlg.showModal();
+  cueCleanup=playCue(el('cue-canvas'),scene);
+}
+el('cue-primary').addEventListener('click',async()=>{const action=cueAction;el('motion-cue').close();if(action)await action();});
+el('cue-close').addEventListener('click',()=>el('motion-cue').close());
+el('motion-cue').addEventListener('close',()=>{cueCleanup();cueCleanup=()=>{};});
+document.querySelectorAll('[data-cue]').forEach(b=>b.addEventListener('click',()=>{
+  const scene=b.dataset.cue;
+  const s=scene==='cut'?{...state,stage:'planned',base_eta:presets[state.preset].base_eta,delay_minutes:13}:state;
+  openCue(scene,{...s,depart_at:calculateDeparture(s)},scene==='cut');
+}));
 el('preset').addEventListener('change',e=>mutate(seed(e.target.value),true));
-el('traffic').addEventListener('click',()=>mutate({delay_minutes:state.delay_minutes?0:13}));
+el('traffic').addEventListener('click',async()=>{
+  const newDelay=state.delay_minutes?0:13;
+  await mutate({base_eta:presets[state.preset].base_eta,delay_minutes:newDelay});
+  if(newDelay&&state.delay_minutes&&state.stage==='planned'&&routeDecision(state).offerAlternate)openCue('cut',state,true);
+});
+el('route').addEventListener('click',()=>{const d=routeDecision(state,clock);if(d.offerAlternate)mutate({base_eta:d.alternateEta,delay_minutes:0});});
 el('advance').addEventListener('click',()=>mutate({stage:nextStage(state.stage)}));
 el('replay').addEventListener('click',()=>mutate(seed(state.preset),true));
-el('test-clock').addEventListener('click',()=>{clock=clock===null?Date.parse(state.depart_at):null;paint();});
+el('test-clock').addEventListener('click',()=>{clock=Date.parse(state.depart_at);paint();openCue('ice');});
 window.addEventListener('focus',()=>{if(uid&&!busy)load().catch(()=>{});});
 paint();begin();
