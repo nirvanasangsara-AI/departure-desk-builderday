@@ -1,5 +1,6 @@
 import {createClient} from '@supabase/supabase-js';
 import { presets, order, labels, seed, calculateDeparture, formatSeoul, formatEvent, guidance, nextStage, routeDecision } from './journey.mjs';
+import {routeSteps,stepAt,journeyRouteKey,gestureStart,gestureMove} from './route-guide.mjs';
 import {playCue} from './cue.mjs';
 import {supported as cueAudioSupported,activateCueSound,getCueSoundPreference,saveCueSoundPreference,playCueSound} from './cue-sound.mjs';
 import './style.css';
@@ -9,7 +10,32 @@ const display = new URLSearchParams(location.search).get('view')==='display';
 const valid = typeof import.meta.env.VITE_SUPABASE_URL==='string' && typeof import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY==='string' && import.meta.env.VITE_SUPABASE_URL.startsWith('https://') && import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY.startsWith('sb_publishable_');
 const supabase=valid?createClient(import.meta.env.VITE_SUPABASE_URL,import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,{auth:{autoRefreshToken:true,persistSession:true,detectSessionInUrl:false}}):null;
 let state={...seed(),depart_at:calculateDeparture(seed())}, uid=null, channel=null, busy=true, joined=false, clock=null;
-let cueCleanup=()=>{},cueAction=null;
+let cueCleanup=()=>{},cueAction=null,gesture=null;
+function routeIndex(){
+  try{return stepAt(state.preset,Number(sessionStorage.getItem(journeyRouteKey(state))));}catch{return 0;}
+}
+function changeRouteStep(delta){
+  if(locked()||state.stage!=='en_route')return;
+  try{sessionStorage.setItem(journeyRouteKey(state),String(stepAt(state.preset,routeIndex()+delta)));}catch{return;}
+  paintGuide();
+}
+function paintGuide(){
+  const guide=el('guide'), active=state.stage==='en_route';
+  guide.hidden=!active;
+  if(!active)return;
+  const steps=routeSteps(state.preset), i=routeIndex();
+  el('guide-count').textContent=`${i+1} / ${steps.length}`;
+  el('guide-places').replaceChildren(...steps.map(([label],k)=>{
+    const li=document.createElement('li');li.textContent=label;
+    if(k===i)li.setAttribute('aria-current','step');
+    return li;
+  }));
+  el('guide-instruction').textContent=steps[i][1];
+  el('guide-controls').hidden=display;
+  el('guide-prev').disabled=locked()||i===0;
+  el('guide-next').disabled=locked()||i===steps.length-1;
+  el('guide-arrive').disabled=locked();
+}
 if(display) document.body.classList.add('display-mode');
 function setConnection(message,kind='waiting'){
   el('connection-text').textContent=message;
@@ -18,6 +44,7 @@ function setConnection(message,kind='waiting'){
 function note(message){el('save-status').textContent=message;}
 function locked(){return busy||display;}
 function paint(){
+  paintGuide();
   const p=presets[state.preset];
   const time=formatSeoul(state.depart_at);
   el('event-title').textContent=p.title;
@@ -58,6 +85,7 @@ function useRow(row){
   if(!row?.depart_at || !presets[row.preset] || !order.includes(row.stage))return;
   if(state.updated_at && row.updated_at && Date.parse(row.updated_at)<Date.parse(state.updated_at))return;
   if(row.depart_at!==state.depart_at||row.stage!==state.stage)clock=null;
+  if(state.stage!=='en_route'&&row.stage==='en_route')try{sessionStorage.removeItem(journeyRouteKey(row));}catch{}
   state=row;paint();
 }
 async function load(){
@@ -155,11 +183,15 @@ function openCue(scene,scenario=state,apply=false,audio=null){
   const departure=formatSeoul(scenario.depart_at);
   const copy={
     float:{lead:'슬슬',hit:'준비.',detail:`${p.title} · ${departure} 출발`,action:'준비한다'},
-    cut:{lead:'길을',hit:'바꿔.',detail:`${d.detail.split('\n')[0]} · 다른 길로 ${d.recover}분 단축`,action:'다른 길로 간다'},
-    ice:{lead:'지금',hit:'나가.',detail:`${departure} 출발 · ${p.entrance}`,action:'나간다'},
-    arrived:{lead:'여기',hit:'도착.',detail:`${p.title} · ${p.entrance}`,action:'개인 참석 기록'}
+    cut:{lead:'길을',hit:'바꿔.',quote:'이 길로 가면 내년에 도착합니다. 농담이에요.',detail:`${d.detail.split('\n')[0]} · 다른 길로 ${d.recover}분 단축`,action:'다른 길로 간다'},
+    ice:{lead:'지금',hit:'나가.',quote:'지금 안 나가면 다음 시즌에 만나요.',detail:`${departure} 출발 · ${p.entrance}`,action:'나간다'},
+    arrived:{lead:'여기',hit:'도착.',detail:`${p.title} · ${routeSteps(scenario.preset).at(-1)[0]}`,action:'개인 참석 기록'}
   }[scene];
   dlg.dataset.scene=scene;
+  el('cue-quote').hidden=!copy.quote;
+  el('cue-quote').textContent=copy.quote?`“${copy.quote}”`:'';
+  el('cue-gesture').hidden=!['cut','ice'].includes(scene);
+  gesture=null;
   for(const [id,value] of Object.entries({'cue-lead':copy.lead,'cue-hit':copy.hit,'cue-detail':copy.detail,'cue-primary':copy.action}))el(id).textContent=value;
   cueAction=async()=>{
     if(display||busy)return;
@@ -178,7 +210,22 @@ function openCue(scene,scenario=state,apply=false,audio=null){
 }
 el('cue-primary').addEventListener('click',async()=>{const action=cueAction;el('motion-cue').close();if(action)await action();});
 el('cue-close').addEventListener('click',()=>el('motion-cue').close());
-el('motion-cue').addEventListener('close',()=>{cueCleanup();cueCleanup=()=>{};});
+const modal=el('motion-cue');
+modal.addEventListener('close',()=>{cueCleanup();cueCleanup=()=>{};gesture=null;delete modal.dataset.gesture;});
+const permitsGesture=e=>modal.open&&['cut','ice'].includes(modal.dataset.scene)&&!e.target.closest('button,a,input,select,textarea');
+modal.addEventListener('pointerdown',e=>{
+  if(!permitsGesture(e)||e.pointerType!=='touch')return;
+  gesture=gestureStart(e.clientX,e.timeStamp);modal.dataset.gesture='touch';
+});
+modal.addEventListener('pointermove',e=>{
+  if(!permitsGesture(e)||(e.pointerType!=='touch'&&e.pointerType!=='mouse'))return;
+  if(e.pointerType==='touch'&&!gesture)return;
+  const now=e.timeStamp;
+  if(!gesture||modal.dataset.gesture!==e.pointerType){gesture=gestureStart(e.clientX,now);modal.dataset.gesture=e.pointerType;return;}
+  const result=gestureMove(gesture,e.clientX,now,e.pointerType);gesture=result.next;
+  if(result.done)modal.close();
+});
+for(const ev of ['pointerup','pointercancel'])modal.addEventListener(ev,e=>{if(e.pointerType==='touch')gesture=null;});
 document.querySelectorAll('[data-cue]').forEach(b=>b.addEventListener('click',()=>{
   const scene=b.dataset.cue;
   const s=scene==='cut'?{...state,stage:'planned',base_eta:presets[state.preset].base_eta,delay_minutes:13}:state;
@@ -192,11 +239,15 @@ el('traffic').addEventListener('click',async()=>{
   if(newDelay&&state.delay_minutes&&state.stage==='planned'&&routeDecision(state).offerAlternate)openCue('cut',state,true);
 });
 el('route').addEventListener('click',()=>{const d=routeDecision(state,clock);if(d.offerAlternate)mutate({base_eta:d.alternateEta,delay_minutes:0});});
-el('advance').addEventListener('click',async()=>{
+async function advanceJourney(){
   const next=nextStage(state.stage);
   await mutate({stage:next});
   if(next==='arrived'&&state.stage==='arrived')openCue('arrived');
-});
+}
+el('advance').addEventListener('click',advanceJourney);
+el('guide-arrive').addEventListener('click',advanceJourney);
+el('guide-prev').addEventListener('click',()=>changeRouteStep(-1));
+el('guide-next').addEventListener('click',()=>changeRouteStep(1));
 el('replay').addEventListener('click',()=>mutate(seed(state.preset),true));
 el('test-clock').addEventListener('click',()=>{const audio=activateCueSound();clock=Date.parse(state.depart_at);paint();openCue('ice',state,false,audio);});
 function paintCueSound(){

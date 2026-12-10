@@ -22,6 +22,12 @@
     <p class="intro-copy">예상치 못한 지연이 생겼을 때, 그냥 기다릴지 다른 길로 갈지.<br class="desktop"> 남은 시간과 도착 예상 시각으로 판단하세요.</p></div>
     <span class="demo-tag">가상 일정 데모</span>
   </section>
+  <nav id="guide" class="guide" aria-label="가상 실내 이동 안내" hidden>
+    <div class="guide-overview"><span>이동 안내 · 가상 동선</span><span id="guide-count"></span></div>
+    <ol id="guide-places" class="guide-places"></ol>
+    <p id="guide-instruction" aria-live="polite"></p>
+    <div id="guide-controls" class="guide-controls"><button id="guide-prev" type="button">이전</button><button id="guide-next" type="button">다음 지점</button><button id="guide-arrive" type="button">도착 확인</button></div>
+  </nav>
   <div class="layout">
     <section class="board" aria-labelledby="event-title">
       <div class="board-main">
@@ -77,8 +83,10 @@
   <canvas id="cue-canvas" aria-hidden="true"></canvas>
   <div class="cue-screen">
     <h2 id="cue-title"><span id="cue-lead"></span> <span id="cue-hit"></span></h2>
+    <p id="cue-quote" hidden></p>
     <p id="cue-detail"></p>
     <div class="cue-actions"><button type="button" id="cue-primary"></button><button type="button" id="cue-close">닫기 <span aria-hidden="true">×</span></button></div>
+    <p id="cue-gesture" class="cue-gesture" hidden>옆으로 문지르거나 마우스를 좌우로 흔들어 닫기 <span aria-hidden="true">↔</span></p>
   </div>
 </dialog>
 <script type="module" src="/src/main.js"></script>
