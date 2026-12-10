@@ -1,12 +1,12 @@
-# 출발점 · Departure Desk
+# 가는 길 · On My Way
 
-출발점은 일정을 위한 출발, 이동, 도착을 함께하는 컴패니언 앱입니다.
+가는 길은 일정을 위한 출발, 이동, 도착을 함께하는 컴패니언 앱입니다.
 
 읽을 건 넘치는데 집중은 자꾸 끊깁니다. 주차 위치를 잊지 않으려고 기둥을 찍고, 사진첩에서 찾아보고, 다 쓰면 지웁니다. 약속 장소에 가는 동안에도 지도, 캘린더, 메시지를 오가며 어느 건물인지, 몇 층 몇 호인지 다시 확인합니다.
 
-출발점은 나가야 할 때 확실하게 알려주고, 이동 중에는 목적지와 다음에 할 일을 한 화면에 남겨둡니다. AI 글래스가 없어도 휴대폰으로 어디에 가야 하는지 바로 볼 수 있습니다. [별도 공개 미리보기](https://parking-ocr-departure-desk-builderday.nirvana-sangsara.workers.dev/)에서는 주차 표지에 카메라를 비추면 촬영 버튼 없이 글자만 읽어 기기에 저장하고, 목적지 티켓에서 동·층·호수를 계속 보여줍니다. 아이폰 실기기에서의 검증은 아직 진행하지 않았습니다.
+가는 길은 나가야 할 때 확실하게 알려주고, 이동 중에는 목적지와 다음에 할 일을 한 화면에 남겨둡니다. AI 글래스가 없어도 휴대폰으로 어디에 가야 하는지 바로 볼 수 있습니다. [별도 공개 미리보기](https://parking-ocr-departure-desk-builderday.nirvana-sangsara.workers.dev/)에서는 주차 표지에 카메라를 비추면 촬영 버튼 없이 글자만 읽어 기기에 저장하고, 목적지 티켓에서 동·층·호수를 계속 보여줍니다. 아이폰 실기기에서의 검증은 아직 진행하지 않았습니다.
 
-A departure, travel, and arrival companion for your schedule, even without AI glasses. The Seoul Builder Day prototype was built during the 2026-12-10 event.
+On My Way is a companion for getting out the door, finding your way, and arriving at your next event. It reads parking signs as text and keeps the right exit, building, and floor in view so you don't have to jump between maps and messages. No AI glasses required. The Seoul Builder Day prototype was built during the 2026-12-10 event.
 
 ## Try the main flow
 
