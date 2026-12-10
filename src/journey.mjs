@@ -10,7 +10,8 @@ export function eventFor(preset,now=new Date()){
   const p=presets[preset];
   if(!p)throw new TypeError('Unknown demo event');
   const seoul=new Date(now.getTime()+9*3600000);
-  return new Date(Date.UTC(seoul.getUTCFullYear(),seoul.getUTCMonth(),seoul.getUTCDate()+p.day,p.hour-9,p.min)).toISOString();
+  const instant=Date.UTC(seoul.getUTCFullYear(),seoul.getUTCMonth(),seoul.getUTCDate()+p.day,p.hour-9,p.min);
+  return new Date(instant<=now.getTime() ? instant+86400000 : instant).toISOString();
 }
 export function seed(preset='builder',now=new Date()){
   const p=presets[preset];
@@ -22,6 +23,10 @@ export function calculateDeparture(state) {
 }
 export function formatSeoul(value) {
   return new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:'Asia/Seoul'}).format(new Date(value));
+}
+export function formatEvent(value,now=new Date()) {
+  const local = input => new Intl.DateTimeFormat('en-CA',{dateStyle:'short',timeZone:'Asia/Seoul'}).format(new Date(input));
+  return (local(value) === local(now) ? '오늘 ' : '내일 ') + formatSeoul(value) + ' 시작';
 }
 export function guidance(state,clock=null) {
   if(state.stage==='en_route')return '이동 중 · 출발 알림 종료';

@@ -1,5 +1,5 @@
 import {createClient} from '@supabase/supabase-js';
-import { presets, order, labels, seed, calculateDeparture, formatSeoul, guidance, nextStage } from './journey.mjs';
+import { presets, order, labels, seed, calculateDeparture, formatSeoul, formatEvent, guidance, nextStage } from './journey.mjs';
 import './style.css';
 
 const el = id => document.getElementById(id);
@@ -13,12 +13,12 @@ function setConnection(message,kind='waiting'){
   el('connection').dataset.kind=kind;
 }
 function note(message){el('save-status').textContent=message;}
-function locked(){return busy||!uid||display;}
+function locked(){return busy||display||(supabase&&!uid);}
 function paint(){
   const p=presets[state.preset];
   const time=formatSeoul(state.depart_at);
   el('event-title').textContent=p.title;
-  el('event-time').textContent=formatSeoul(state.event_at)+' 시작';
+  el('event-time').textContent=formatEvent(state.event_at);
   el('event-place').textContent=p.place;
   el('stage-pill').textContent=labels[state.stage];
   el('stage-pill').dataset.stage=state.stage;
@@ -62,7 +62,15 @@ function watch(){
     });
 }
 async function mutate(update,full=false){
-  if(!uid||busy||display)return;
+  if(busy||display||(supabase&&!uid))return;
+  if(!supabase){
+    const changed={...(full?{}:state),...update};
+    changed.depart_at=calculateDeparture(changed);
+    changed.updated_at=new Date().toISOString();
+    useRow(changed);
+    note('이 화면에서만 적용됐습니다. DB 저장·다른 탭 동기화는 미연결입니다.');
+    return;
+  }
   busy=true;paint();note('Supabase에 저장 중…');
   try{
     const table=supabase.from('departure_journeys');
@@ -74,7 +82,13 @@ async function mutate(update,full=false){
   finally{busy=false;paint();}
 }
 async function begin(){
-  if(!supabase){setConnection('미연결 · 정적 미리보기','waiting');note('Supabase 테스트 프로젝트를 연결해야 저장과 실시간 동기화가 작동합니다.');return;}
+  if(!supabase){
+    busy=false;
+    el('mirror').hidden=true;
+    setConnection('미리보기 · DB 미연결','waiting');
+    note('이 화면에서만 계산을 시험할 수 있어요. DB 저장과 실시간 동기화는 미연결입니다.');
+    paint();return;
+  }
   try {
     const initial=await supabase.auth.getSession();
     let session=initial.data.session;
