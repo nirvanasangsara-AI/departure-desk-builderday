@@ -44,3 +44,7 @@ The full-screen alert contains no action card: large title text sits directly ov
 ## Alert themes
 
 Pick Cinema, Horror, Thriller, Comic, or Romance and open the “곧 출발 알림” preview. The selection stays in this browser. The Romance animation scatters petals on a horizontal swipe or deliberate mouse gesture. In a mobile browser that supports permissioned DeviceMotion, enable the device gesture explicitly; it is only handled while an alert is visible. The Close button and reduced-motion setting still work. A Mac desktop browser is not assumed to expose built-in hardware motion.
+
+### 다음 버전 구상
+
+맥북이나 휴대폰을 살짝 움직이면 화면 위 벚꽃이 바람에 쓸려가거나 얼음이 깨지면서 알림이 닫히게 하고 싶습니다. 출발하라는 작은 팝업을 더하는 대신, 지금 떠나야 한다는 걸 한 장면으로 기억하게 하는 게 목표입니다. 맥북 기기 동작 연동은 아직 구현하지 않았고, 휴대폰 센서 입력은 브라우저 지원과 권한이 필요하며 아이폰 실기기 검증을 남겨두었습니다.
