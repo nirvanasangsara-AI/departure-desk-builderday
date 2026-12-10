@@ -1,6 +1,7 @@
 import {createClient} from '@supabase/supabase-js';
 import { presets, order, labels, seed, calculateDeparture, formatSeoul, formatEvent, guidance, nextStage, routeDecision } from './journey.mjs';
 import {playCue} from './cue.mjs';
+import {supported as cueAudioSupported,activateCueSound,getCueSoundPreference,saveCueSoundPreference,playCueSound} from './cue-sound.mjs';
 import './style.css';
 
 const el = id => document.getElementById(id);
@@ -146,14 +147,14 @@ el('sign-out').addEventListener('click',async()=>{
   if(channel)await supabase.removeChannel(channel);
   uid=null;channel=null;clock=null;state={...seed(),depart_at:calculateDeparture(seed())};preview();
 });
-function openCue(scene,scenario=state,apply=false){
+function openCue(scene,scenario=state,apply=false,audio=null){
   const dlg=el('motion-cue');
-  if(dlg.open)dlg.close();
+  if(dlg.open)return;
   const p=presets[scenario.preset];
   const d=routeDecision(scenario);
   const copy={
     float:{kind:'01 / 준비',sticker:'ON DECK',title:'곧 출발할 시간이에요',detail:`${p.title}에 갈 준비를 해두세요. 입구는 ${p.entrance}입니다.`,timing:'권장 출발 시각',time:formatSeoul(scenario.depart_at),action:'확인했어요'},
-    cut:{kind:'02 / 교통 지연',sticker:'?!',title:'계속 가면 늦어요',detail:`${p.title} · ${d.detail.replace('\n',' / ')}. 다른 경로로 바꾸면 시간을 만회할 수 있어요.`,timing:'기존 경로의 권장 출발',time:formatSeoul(scenario.depart_at),action:apply&&d.offerAlternate?`대체 경로 선택 · ${d.recover}분 단축`:'대체 경로 알아보기'},
+    cut:{kind:'02 / 교통 지연',sticker:'SLASH!',title:'계속 가면 늦어요',detail:`${p.title} · ${d.detail.replace('\n',' / ')}. 다른 경로로 바꾸면 시간을 만회할 수 있어요.`,timing:'기존 경로의 권장 출발',time:formatSeoul(scenario.depart_at),action:apply&&d.offerAlternate?`대체 경로 선택 · ${d.recover}분 단축`:'대체 경로 알아보기'},
     ice:{kind:'03 / 지금 출발',sticker:'CRACK!',title:'지금 출발하세요',detail:`${p.title}에 맞추려면 지금 나가야 해요. 도착 후 ${p.entrance}로 가세요.`,timing:'지금 나갈 시각',time:formatSeoul(scenario.depart_at),action:state.stage==='planned'?'출발 시작':'확인했어요'},
     arrived:{kind:'04 / 현장 도착',sticker:'MADE IT',title:'현장에 도착했어요',detail:`${p.title} · ${p.entrance}. 실제로 참석했다면 개인 방문 기록에 표시할 수 있어요. 루마 공식 체크인은 별도입니다.`,timing:'행사 시작 시각',time:formatSeoul(scenario.event_at),action:state.stage==='arrived'?'개인 참석 기록':'확인했어요'}
   }[scene];
@@ -168,7 +169,11 @@ function openCue(scene,scenario=state,apply=false){
   };
   el('cue-primary').hidden=display;
   dlg.showModal();
-  cueCleanup=playCue(el('cue-canvas'),scene);
+  const stopMotion=playCue(el('cue-canvas'),scene);
+  const stopAudio=playCueSound(audio,scene);
+  if(audio)dlg.dataset.audio=audio.state;else delete dlg.dataset.audio;
+  if(audio&&audio.state!=='running')audio.addEventListener('statechange',()=>{if(dlg.open&&dlg.dataset.scene===scene)dlg.dataset.audio=audio.state;},{once:true});
+  cueCleanup=()=>{stopMotion();stopAudio();delete dlg.dataset.audio;};
 }
 el('cue-primary').addEventListener('click',async()=>{const action=cueAction;el('motion-cue').close();if(action)await action();});
 el('cue-close').addEventListener('click',()=>el('motion-cue').close());
@@ -176,7 +181,8 @@ el('motion-cue').addEventListener('close',()=>{cueCleanup();cueCleanup=()=>{};})
 document.querySelectorAll('[data-cue]').forEach(b=>b.addEventListener('click',()=>{
   const scene=b.dataset.cue;
   const s=scene==='cut'?{...state,stage:'planned',base_eta:presets[state.preset].base_eta,delay_minutes:13}:state;
-  openCue(scene,{...s,depart_at:calculateDeparture(s)},scene==='cut');
+  const audio=['ice','cut'].includes(scene)?activateCueSound():null;
+  openCue(scene,{...s,depart_at:calculateDeparture(s)},scene==='cut',audio);
 }));
 el('preset').addEventListener('change',e=>mutate(seed(e.target.value),true));
 el('traffic').addEventListener('click',async()=>{
@@ -191,6 +197,15 @@ el('advance').addEventListener('click',async()=>{
   if(next==='arrived'&&state.stage==='arrived')openCue('arrived');
 });
 el('replay').addEventListener('click',()=>mutate(seed(state.preset),true));
-el('test-clock').addEventListener('click',()=>{clock=Date.parse(state.depart_at);paint();openCue('ice');});
+el('test-clock').addEventListener('click',()=>{const audio=activateCueSound();clock=Date.parse(state.depart_at);paint();openCue('ice',state,false,audio);});
+function paintCueSound(){
+  const button=el('cue-sound');
+  button.hidden=!cueAudioSupported();
+  const on=getCueSoundPreference();
+  button.textContent=on?'효과음 켜짐':'효과음 꺼짐';
+  button.setAttribute('aria-pressed',String(on));
+}
+el('cue-sound').addEventListener('click',()=>{saveCueSoundPreference(!getCueSoundPreference());paintCueSound();});
+paintCueSound();
 window.addEventListener('focus',()=>{if(uid&&!busy)load().catch(()=>{});});
 paint();begin();

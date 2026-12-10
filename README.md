@@ -7,7 +7,7 @@ A Seoul Builder Day prototype, started during the event on 2026-12-10. It answer
 1. Open the demo and try the fictional scenario without an account. For real cross-tab sync, sign in with a separately provisioned demo account.
 2. Select **안내 화면 열기** to open a second tab in the same browser profile.
 3. On the control tab, select **교통 지연 +13분**. PostgreSQL recalculates the departure time. The second tab receives the saved update through Supabase Realtime.
-4. Try three motion alerts with **준비 / 지연 / 지금 출발**. From the delayed alert, switch to the alternate route. From the urgent alert, start the journey. Then mark **도착 확인 → 참석 기록**. The saved status is reflected on both tabs. Motion is reduced when the operating system requests it.
+4. Try three motion alerts with **준비 / 지연 / 지금 출발**. From the delayed alert, switch to the alternate route. From the urgent alert, start the journey. Then mark **도착 확인 → 참석 기록**. The saved status is reflected on both tabs. The freeze starts in one corner, then successive cracks give way to falling shards. The delay alert splits two red panels diagonally. Sound accompanies only a deliberately opened preview and can be disabled. Motion is reduced when the operating system requests it.
 
 ## What Supabase does
 

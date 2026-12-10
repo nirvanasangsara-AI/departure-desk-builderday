@@ -39,3 +39,9 @@ button,select{font:inherit}a{color:inherit;text-decoration:none}button:focus-vis
 @media(prefers-reduced-motion:reduce){.cue,.cue *{animation:none!important;transition:none!important}.cue::backdrop{backdrop-filter:none}}
 
 .cue-card h2{letter-spacing:-.06em}.cue[data-scene=arrived]{--accent:#b9f6d7;--deep:#11342b}.cue[data-scene=arrived] .cue-atmosphere{background:radial-gradient(ellipse at 45% 36%,#5aa68378,transparent 55%),linear-gradient(155deg,#163831,#101923ed 78%)}.cue[data-scene=arrived] .cue-sticker{background:#12382b}.cue-demos>div{flex-wrap:wrap}.visit-note{margin-top:12px;color:#1c5140;font-size:12px;font-weight:750}
+
+.cue-demos .cue-sound{border-color:transparent;background:none;color:#c3d6ca;min-height:32px;padding-inline:0;font-size:12px;text-align:left}.cue-demos .cue-sound:hover{background:none;text-decoration:underline}
+.cue[data-scene=cut]{--accent:#ffc5bf;--deep:#3a1420}.cue[data-scene=cut] .cue-atmosphere{background:radial-gradient(ellipse at 68% 36%,#b3374d55,transparent 62%),linear-gradient(155deg,#461a29,#160a12 79%)}.cue[data-scene=cut] .cue-slice{display:none}
+.cue[data-scene=cut] .cue-card{animation-delay:.51s}.cue[data-scene=cut] .cue-sticker{animation-delay:.44s,1.21s}
+.cue[data-scene=ice] .cue-card{animation-delay:1.27s;animation-duration:.76s}.cue[data-scene=ice] .cue-sticker{animation-delay:1.28s,2.05s}
+.cue[data-scene=ice] .cue-atmosphere{background:radial-gradient(ellipse at 14% 24%,#779ebc40,transparent 63%),linear-gradient(150deg,#20394eea,#111b2aef 82%)}
