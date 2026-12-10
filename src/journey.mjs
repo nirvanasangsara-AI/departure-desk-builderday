@@ -31,7 +31,7 @@ export function formatEvent(value,now=new Date()) {
 export function guidance(state,clock=null) {
   if(state.stage==='en_route')return '이동 중 · 출발 알림 종료';
   if(state.stage==='arrived')return '현장 도착 · 실제 참석은 별도 확인';
-  if(state.stage==='attended')return '참석 기록 완료 · 출발 알림 종료';
+  if(state.stage==='attended')return '개인 참석 기록 완료 · 루마 공식 체크인과 별도';
   const total=state.base_eta+state.delay_minutes;
   return clock!==null && clock>=Date.parse(state.depart_at)
     ? '지금 출발할 시간입니다 · 가상 알림'

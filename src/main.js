@@ -23,6 +23,7 @@ function paint(){
   el('event-time').textContent=formatEvent(state.event_at);
   el('event-place').textContent=p.place;
   el('stage-pill').textContent=labels[state.stage];
+  el('visit-note').hidden=state.stage!=='attended';
   el('stage-pill').dataset.stage=state.stage;
   el('leave-label').textContent=state.stage==='planned'?'권장 출발 시각':'계산된 출발 시각';
   el('leave-time').textContent=time;
@@ -48,6 +49,7 @@ function paint(){
   el('test-clock').disabled=locked()||state.stage!=='planned';
   el('advance').textContent={planned:'출발하기',en_route:'도착 확인',arrived:'참석 기록',attended:'참석 기록 완료'}[state.stage];
   el('advance').disabled=locked()||state.stage==='attended';
+  document.querySelectorAll('[data-cue]').forEach(e=>e.disabled=locked());
   for(const id of ['preset','traffic','replay']) el(id).disabled=locked();
   document.querySelectorAll('[data-step]').forEach(e=>e.classList.toggle('on',order.indexOf(e.dataset.step)<=order.indexOf(state.stage)));
 }
@@ -152,7 +154,8 @@ function openCue(scene,scenario=state,apply=false){
   const copy={
     float:{kind:'01 / 준비',sticker:'ON DECK',title:'곧 출발할 시간이에요',detail:`${p.title}에 갈 준비를 해두세요. 입구는 ${p.entrance}입니다.`,timing:'권장 출발 시각',time:formatSeoul(scenario.depart_at),action:'확인했어요'},
     cut:{kind:'02 / 교통 지연',sticker:'?!',title:'계속 가면 늦어요',detail:`${p.title} · ${d.detail.replace('\n',' / ')}. 다른 경로로 바꾸면 시간을 만회할 수 있어요.`,timing:'기존 경로의 권장 출발',time:formatSeoul(scenario.depart_at),action:apply&&d.offerAlternate?`대체 경로 선택 · ${d.recover}분 단축`:'대체 경로 알아보기'},
-    ice:{kind:'03 / 지금 출발',sticker:'CRACK!',title:'지금 출발하세요',detail:`${p.title}에 맞추려면 지금 나가야 해요. 도착 후 ${p.entrance}로 가세요.`,timing:'지금 나갈 시각',time:formatSeoul(scenario.depart_at),action:state.stage==='planned'?'출발 시작':'여정 상태 보기'}
+    ice:{kind:'03 / 지금 출발',sticker:'CRACK!',title:'지금 출발하세요',detail:`${p.title}에 맞추려면 지금 나가야 해요. 도착 후 ${p.entrance}로 가세요.`,timing:'지금 나갈 시각',time:formatSeoul(scenario.depart_at),action:state.stage==='planned'?'출발 시작':'확인했어요'},
+    arrived:{kind:'04 / 현장 도착',sticker:'MADE IT',title:'현장에 도착했어요',detail:`${p.title} · ${p.entrance}. 실제로 참석했다면 개인 방문 기록에 표시할 수 있어요. 루마 공식 체크인은 별도입니다.`,timing:'행사 시작 시각',time:formatSeoul(scenario.event_at),action:state.stage==='arrived'?'개인 참석 기록':'확인했어요'}
   }[scene];
   dlg.dataset.scene=scene;
   for(const [id,value] of Object.entries({'cue-kind':copy.kind,'cue-sticker':copy.sticker,'cue-title':copy.title,'cue-detail':copy.detail,'cue-timing-label':copy.timing,'cue-time':copy.time,'cue-primary':copy.action}))el(id).textContent=value;
@@ -161,6 +164,7 @@ function openCue(scene,scenario=state,apply=false){
     if(scene==='cut'){
       if(d.offerAlternate)await mutate({base_eta:d.alternateEta,delay_minutes:0});
     }else if(scene==='ice'&&state.stage==='planned')await mutate({stage:'en_route'});
+    else if(scene==='arrived'&&state.stage==='arrived')await mutate({stage:'attended'});
   };
   el('cue-primary').hidden=display;
   dlg.showModal();
@@ -181,7 +185,11 @@ el('traffic').addEventListener('click',async()=>{
   if(newDelay&&state.delay_minutes&&state.stage==='planned'&&routeDecision(state).offerAlternate)openCue('cut',state,true);
 });
 el('route').addEventListener('click',()=>{const d=routeDecision(state,clock);if(d.offerAlternate)mutate({base_eta:d.alternateEta,delay_minutes:0});});
-el('advance').addEventListener('click',()=>mutate({stage:nextStage(state.stage)}));
+el('advance').addEventListener('click',async()=>{
+  const next=nextStage(state.stage);
+  await mutate({stage:next});
+  if(next==='arrived'&&state.stage==='arrived')openCue('arrived');
+});
 el('replay').addEventListener('click',()=>mutate(seed(state.preset),true));
 el('test-clock').addEventListener('click',()=>{clock=Date.parse(state.depart_at);paint();openCue('ice');});
 window.addEventListener('focus',()=>{if(uid&&!busy)load().catch(()=>{});});

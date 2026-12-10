@@ -34,6 +34,7 @@
         <div class="steps" aria-label="여정 상태">
           <span data-step="planned" class="on">일정 확인</span><span data-step="en_route">이동 중</span><span data-step="arrived">도착</span><span data-step="attended">참석 기록</span>
         </div>
+        <p id="visit-note" class="visit-note" hidden>개인 방문 기록에 표시됨 · 이 시연에서는 가상 일정만 기록합니다.</p>
       </div>
       <div class="arrival">
         <div class="pin" aria-hidden="true">◎</div>
@@ -50,7 +51,7 @@
       <button class="primary action" id="advance" type="button" disabled>출발하기</button>
       <div class="links"><button class="text-button action" id="replay" type="button" disabled>초기화</button><a id="mirror" href="?view=display" target="_blank" rel="noopener">안내 화면 열기 <span aria-hidden="true">↗</span></a></div>
       <div class="cue-demos" aria-label="모션 알림 미리보기">
-        <span>모션 알림 미리보기</span><div><button type="button" class="action" data-cue="float">준비</button><button type="button" class="action" data-cue="cut">지연</button><button type="button" class="action" data-cue="ice">지금 출발</button></div>
+        <span>모션 알림 미리보기</span><div><button type="button" class="action" data-cue="float">준비</button><button type="button" class="action" data-cue="cut">지연</button><button type="button" class="action" data-cue="ice">지금 출발</button><button type="button" class="action" data-cue="arrived">도착</button></div>
       </div>
       <p id="save-status" class="save-status" role="status">가상 일정만 사용합니다.</p>
       <details id="auth-box" hidden>
