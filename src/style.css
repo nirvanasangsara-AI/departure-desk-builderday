@@ -88,3 +88,37 @@ button,select{font:inherit}a{color:inherit;text-decoration:none}button:focus-vis
 
 #venue-links{margin-top:7px;font-size:.83rem}
 #venue-links a{color:inherit;text-underline-offset:3px}
+
+/* Full-screen genre modes; no modal card. */
+.cue-demos>label{color:#dfecd4;font-weight:750}
+.cue-demos>select{width:auto;flex:1;min-height:38px;margin:0;color:#eff8e9}
+.cue-demos>div{width:100%}
+.motion-status{width:100%;color:#c3d6ca;font-size:12px}
+.motion-status:empty{display:none}
+[hidden]{display:none!important}
+.cue-genre-label{margin:0 0 20px;color:var(--accent);font-size:clamp(12px,1.5vw,17px);letter-spacing:.13em;font-weight:800}
+.cue-genre-label:empty{display:none}
+.cue[data-theme]:not([data-theme=cinema]){touch-action:pan-y pinch-zoom;--beat:.27s}
+.cue[data-theme]:not([data-theme=cinema]) .cue-atmosphere{animation:none}
+.cue[data-theme]:not([data-theme=cinema]) .cue-atmosphere::after{background:none;animation:none}
+.cue[data-theme]:not([data-theme=cinema]) .cue-screen h2{font-family:"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;font-weight:900;font-size:clamp(49px,12.9vw,180px);line-height:.94;letter-spacing:-.09em}
+.cue[data-theme=horror]{--accent:#c7edb8;--title-light:#dfedd9;--grain:#091410;--beat:.67s}
+.cue[data-theme=horror] .cue-atmosphere{background:radial-gradient(ellipse at 72% 51%,#263c31 0%,#0e1411 39%,#020303 81%)}
+.cue[data-theme=horror] .cue-screen h2{transform:skewX(-3deg);filter:drop-shadow(7px 8px 2px #000)}
+.cue[data-theme=horror] #cue-hit{text-shadow:2px 3px #091910,7px 7px #51685699}
+.cue[data-theme=thriller]{--accent:#ffd185;--title-light:#fff3d6;--grain:#26180e;--beat:.2s}
+.cue[data-theme=thriller] .cue-atmosphere{background:repeating-linear-gradient(0deg,#17100a22 0 1px,transparent 1px 5px),radial-gradient(ellipse at 80% 42%,#884e17 1%,#372009 48%,#130d09 77%)}
+.cue[data-theme=thriller] #cue-hit{text-shadow:.026em .031em 0 #482308,.05em .054em .028em #130800}
+.cue[data-theme=comic]{--accent:#fff38a;--title-light:#fff0fd;--grain:#2d153e;--beat:.11s}
+.cue[data-theme=comic] .cue-atmosphere{background:radial-gradient(ellipse at 75% 37%,#ba55b4,#421965 46%,#1c133c 79%)}
+.cue[data-theme=comic] .cue-atmosphere::before{content:"";position:absolute;inset:0;background:radial-gradient(circle,#0b081575 1px,transparent 1.6px) 0 0/7px 7px;mask-image:linear-gradient(90deg,transparent,#000)}
+.cue[data-theme=comic] .cue-screen h2{transform:skew(-8deg);-webkit-text-stroke:.013em #140e24;filter:drop-shadow(4px 5px #140e24)}
+.cue[data-theme=comic] #cue-hit{text-shadow:.035em .042em 0 #351454,.064em .071em 0 #170f2e}
+.cue[data-theme=romance]{--accent:#ffcadc;--title-light:#fff3f5;--grain:#3e1e36;--beat:.36s}
+.cue[data-theme=romance] .cue-atmosphere{background:radial-gradient(ellipse at 75% 64%,#a9567470,transparent 60%),radial-gradient(ellipse at 14% 100%,#65354c75,transparent 71%),linear-gradient(115deg,#251625 12%,#4c2c54 75%,#653553)}
+.cue[data-theme=romance] .cue-screen h2{transform:none;font-family:Georgia,"AppleMyungjo","KoPub Batang",serif;font-weight:775;letter-spacing:-.055em}
+.cue[data-theme=romance] #cue-hit{text-shadow:1px 3px 14px #290e29,3px 4px 40px #e5a1ba30}
+.cue[data-clearing=true] .cue-screen,.cue[data-clearing=true] .cue-atmosphere{animation:genre-sweep .45s cubic-bezier(.45,.03,.72,.35) both}
+@keyframes genre-sweep{0%{opacity:1}100%{transform:translate(13vw,-5vh) rotate(3deg);opacity:0}}
+@media(max-width:620px){.cue[data-theme]:not([data-theme=cinema]) .cue-screen h2{font-size:clamp(46px,16vw,105px)}.cue-genre-label{margin-bottom:14px}}
+@media(max-height:470px){.cue[data-theme]:not([data-theme=cinema]) .cue-screen h2{font-size:clamp(44px,12vh,88px)}}

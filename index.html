@@ -58,8 +58,8 @@
       <button class="primary action" id="advance" type="button" disabled>출발하기</button>
       <div class="links"><button class="text-button action" id="replay" type="button" disabled>초기화</button><a id="mirror" href="?view=display" target="_blank" rel="noopener">안내 화면 열기 <span aria-hidden="true">↗</span></a></div>
       <div class="cue-demos" aria-label="모션 알림 미리보기">
-        <span>모션 알림 미리보기</span><div><button type="button" class="action" data-cue="float">준비</button><button type="button" class="action" data-cue="cut">지연</button><button type="button" class="action" data-cue="ice">지금 출발</button><button type="button" class="action" data-cue="arrived">도착</button></div>
-        <button type="button" id="cue-sound" class="action cue-sound" aria-pressed="true">효과음 켜짐</button>
+        <label for="cue-theme">알림 테마</label><select id="cue-theme"><option value="cinema">시네마 · 얼음과 절단</option><option value="horror">호러 · 닫히는 문</option><option value="thriller">스릴러 · 카운트다운</option><option value="comic">코믹 · 만화 컷</option><option value="romance">로맨스 · 벚꽃</option></select><div><button type="button" class="action" data-cue="float">곧 출발 알림</button><button type="button" class="action" data-cue="cut">지연</button><button type="button" class="action" data-cue="ice">지금 출발</button><button type="button" class="action" data-cue="arrived">도착</button></div>
+        <button type="button" id="cue-sound" class="action cue-sound" aria-pressed="true">효과음 켜짐</button><button type="button" id="cue-motion" class="action cue-sound" aria-pressed="false" hidden>휴대폰 흔들기 켜기</button><output id="cue-motion-status" class="motion-status" aria-live="polite"></output>
       </div>
       <p id="save-status" class="save-status" role="status">가상 일정만 사용합니다.</p>
       <details id="auth-box" hidden>
@@ -92,12 +92,12 @@
 <dialog id="motion-cue" class="cue" aria-labelledby="cue-title" aria-describedby="cue-detail">
   <div class="cue-atmosphere" aria-hidden="true"></div>
   <canvas id="cue-canvas" aria-hidden="true"></canvas>
-  <div class="cue-screen">
+  <div class="cue-screen"><div id="cue-genre-label" class="cue-genre-label" aria-hidden="true"></div>
     <h2 id="cue-title"><span id="cue-lead"></span> <span id="cue-hit"></span></h2>
     <p id="cue-quote" hidden></p>
     <p id="cue-detail"></p>
     <div class="cue-actions"><button type="button" id="cue-primary"></button><button type="button" id="cue-close">닫기 <span aria-hidden="true">×</span></button></div>
-    <p id="cue-gesture" class="cue-gesture" hidden>옆으로 문지르거나 마우스를 좌우로 흔들어 닫기 <span aria-hidden="true">↔</span></p>
+    <p id="cue-gesture" class="cue-gesture" hidden><span id="cue-gesture-text"></span> <span aria-hidden="true">↔</span></p>
   </div>
 </dialog>
 <script type="module" src="/src/main.js"></script>

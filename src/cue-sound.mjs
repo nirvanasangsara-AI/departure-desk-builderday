@@ -23,8 +23,8 @@ function shapedNoise(rate,seconds,seed){
     return ((x-low)*.88+low*.12)*Math.exp(-t/(seconds*.24))*Math.min(1,t/.002);
   });
 }
-export function playCueSound(ctx,scene){
-  if(!ctx||!['ice','cut'].includes(scene))return ()=>{};
+export function playCueSound(ctx,scene,theme='cinema'){
+  if(!ctx||(theme==='cinema'&&!['ice','cut'].includes(scene)))return ()=>{};
   const origin=ctx.currentTime+.03, out=ctx.createGain(),nodes=[];
   const limiter=ctx.createDynamicsCompressor();
   limiter.threshold.value=-17;limiter.knee.value=12;limiter.ratio.value=8;limiter.attack.value=.003;limiter.release.value=.18;
@@ -43,7 +43,17 @@ export function playCueSound(ctx,scene){
     amp.gain.setValueAtTime(.0001,at);amp.gain.exponentialRampToValueAtTime(gain,at+.003);amp.gain.exponentialRampToValueAtTime(.0001,at+decay);
     o.connect(amp);amp.connect(out);o.start(at);o.stop(at+decay+.012);
   }
-  if(scene==='ice'){
+  if(theme==='horror'){
+    tone(.05,56,47,.082,.72);noise(.12,.35,520,.12,.7);
+    for(const t of [.42,.73]){tone(t,88,49,.18,.1,'triangle');noise(t,.1,290,.14,1.3);}
+  }else if(theme==='thriller'){
+    for(let i=0;i<5;i++){const t=.06+i*.16;tone(t,660+i*55,530+i*35,.13,.057,'triangle');}
+    tone(.87,194,128,.13,.24);
+  }else if(theme==='comic'){
+    tone(.035,176,540,.21,.17,'triangle');tone(.13,510,215,.14,.18,'triangle');tone(.24,332,140,.075,.2);
+  }else if(theme==='romance'){
+    for(const [t,f] of [[.05,392],[.16,493.9],[.27,587.3],[.39,698.5]]){tone(t,f,f*.995,.085,.64);tone(t,f*2,f*1.99,.037,.37);}
+  }else if(scene==='ice'){
     noise(.12,.54,4380,.14,.73,'highpass');
     for(const [n,f] of [[ICE.firstSnap,1720],[ICE.secondSnap,2100]]){
       noise(n,.12,f*2,.47,1.2);tone(n,f,f*.69,.18,.058,'triangle');

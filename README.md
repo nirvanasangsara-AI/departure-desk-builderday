@@ -40,3 +40,7 @@ npm run build
 ```
 
 The full-screen alert contains no action card: large title text sits directly over the animated scene. The headline glyphs are a self-hosted [Black Han Sans](https://github.com/google/fonts/tree/main/ofl/blackhansans) web subset. The authors' license is included in `public/fonts/black-han-sans-OFL.txt`.
+
+## Alert themes
+
+Pick Cinema, Horror, Thriller, Comic, or Romance and open the “곧 출발 알림” preview. The selection stays in this browser. The Romance animation scatters petals on a horizontal swipe or deliberate mouse gesture. In a mobile browser that supports permissioned DeviceMotion, enable the device gesture explicitly; it is only handled while an alert is visible. The Close button and reduced-motion setting still work. A Mac desktop browser is not assumed to expose built-in hardware motion.
