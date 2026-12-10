@@ -24,6 +24,7 @@
   </section>
   <nav id="guide" class="guide" aria-label="가상 실내 이동 안내" hidden>
     <div class="guide-overview"><span>이동 안내 · 가상 동선</span><span id="guide-count"></span></div>
+    <p id="route-ticket" class="route-ticket" aria-label="목표 동, 층, 호"></p>
     <ol id="guide-places" class="guide-places"></ol>
     <p id="guide-instruction" aria-live="polite"></p>
     <div id="guide-controls" class="guide-controls"><button id="guide-prev" type="button">이전</button><button id="guide-next" type="button">다음 지점</button><button id="guide-arrive" type="button">도착 확인</button></div>
@@ -72,6 +73,16 @@
       <button class="text-button action" id="sign-out" type="button" hidden>로그아웃</button>
     </aside>
   </div>
+  <section id="parking-box" class="parking-box" aria-label="주차 위치 기억">
+    <div><h2>어디에 세웠죠?</h2><p id="parking-saved">저장된 주차 위치 없음</p>
+    <p class="parking-note">사진을 찍지 않아도 표지판을 읽습니다. 영상은 저장하거나 전송하지 않습니다.</p></div>
+    <div class="parking-controls">
+      <video id="parking-preview" autoplay muted playsinline aria-label="주차 표지판 카메라 미리보기" hidden></video>
+      <div class="parking-actions"><button id="parking-start" type="button">카메라로 읽기</button><button id="parking-stop" type="button" hidden>카메라 끄기</button><button id="parking-example" type="button">가상 예시</button></div>
+      <form id="parking-form"><label for="parking-input">층 · 구역</label><input id="parking-input" autocomplete="off" maxlength="24" placeholder="B2 D-12"><button type="submit">수정·직접 저장</button></form>
+      <p id="parking-status" role="status"></p>
+    </div>
+  </section>
   <section class="footerline">
     <span><b>Supabase Database</b> 출발 시각 계산 · 상태 저장 <b>Realtime</b> 다른 탭 즉시 반영</span>
     <span>가상 소요시간 · 알림 화면 시뮬레이션 · 실시간 교통/위치 미연결</span>

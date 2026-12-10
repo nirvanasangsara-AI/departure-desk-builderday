@@ -3,6 +3,7 @@ import { presets, order, labels, seed, calculateDeparture, formatSeoul, formatEv
 import {routeSteps,stepAt,journeyRouteKey,gestureStart,gestureMove} from './route-guide.mjs';
 import {playCue} from './cue.mjs';
 import {supported as cueAudioSupported,activateCueSound,getCueSoundPreference,saveCueSoundPreference,playCueSound} from './cue-sound.mjs';
+import {initParking} from './parking.mjs';
 import './style.css';
 
 const el = id => document.getElementById(id);
@@ -24,6 +25,12 @@ function paintGuide(){
   guide.hidden=!active;
   if(!active)return;
   const steps=routeSteps(state.preset), i=routeIndex();
+  el('route-ticket').replaceChildren(...steps.slice(1).map(([label],k)=>{
+    const span=document.createElement('span');
+    span.textContent=k===0?label.split(' ').at(-1):label;
+    if(k===(i>=2?2:1))span.className='ticket-focus';
+    return span;
+  }));
   el('guide-count').textContent=`${i+1} / ${steps.length}`;
   el('guide-places').replaceChildren(...steps.map(([label],k)=>{
     const li=document.createElement('li');li.textContent=label;
@@ -261,3 +268,5 @@ el('cue-sound').addEventListener('click',()=>{saveCueSoundPreference(!getCueSoun
 paintCueSound();
 window.addEventListener('focus',()=>{if(uid&&!busy)load().catch(()=>{});});
 paint();begin();
+
+initParking();
