@@ -66,3 +66,12 @@ button,select{font:inherit}a{color:inherit;text-decoration:none}button:focus-vis
 @media(prefers-reduced-motion:reduce){.cue,.cue *{animation:none!important;transition:none!important}.cue::backdrop{backdrop-filter:none}}
 .cue-demos>div{flex-wrap:wrap}.visit-note{margin-top:12px;color:#1c5140;font-size:12px;font-weight:750}
 .cue-demos .cue-sound{border-color:transparent;background:none;color:#c3d6ca;min-height:32px;padding-inline:0;font-size:12px;text-align:left}.cue-demos .cue-sound:hover{background:none;text-decoration:underline}
+
+/* The cut scene turns entirely red before the existing action typography lands. */
+.cue[data-scene=cut]{--beat:.73s;--accent:#ffc3bb;--grain:#421021}
+.cue[data-scene=cut] .cue-screen{z-index:3}
+.cue[data-scene=cut] .cue-atmosphere{background:#170e18;animation:none}
+.cue[data-scene=cut] .cue-atmosphere::after{content:'';position:absolute;inset:0;background:
+ radial-gradient(ellipse at 32% 43%,#b4263d 0%,#8c1b33 55%,#561026 100%);
+ animation:slash-settle .27s ease-out .66s both}
+@keyframes slash-settle{from{opacity:0}to{opacity:1}}
