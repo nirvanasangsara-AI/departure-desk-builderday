@@ -12,6 +12,7 @@ const valid = typeof import.meta.env.VITE_SUPABASE_URL==='string' && typeof impo
 const supabase=valid?createClient(import.meta.env.VITE_SUPABASE_URL,import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,{auth:{autoRefreshToken:true,persistSession:true,detectSessionInUrl:false}}):null;
 let state={...seed(),depart_at:calculateDeparture(seed())}, uid=null, channel=null, busy=true, joined=false, clock=null;
 let cueCleanup=()=>{},cueAction=null,gesture=null;
+const seoulDemo=!display&&new URLSearchParams(location.search).get('demo')==='seoul';
 function routeIndex(){
   try{return stepAt(state.preset,Number(sessionStorage.getItem(journeyRouteKey(state))));}catch{return 0;}
 }
@@ -25,6 +26,7 @@ function paintGuide(){
   guide.hidden=!active;
   if(!active)return;
   const steps=routeSteps(state.preset), i=routeIndex();
+  el('guide-context').textContent=state.preset==='seoul'?'행사 가는 길 · 단계별 안내':'이동 안내 · 가상 동선';
   el('route-ticket').replaceChildren(...steps.slice(1).map(([label],k)=>{
     const span=document.createElement('span');
     span.textContent=k===0?label.split(' ').at(-1):label;
@@ -55,7 +57,11 @@ function paint(){
   const p=presets[state.preset];
   const time=formatSeoul(state.depart_at);
   el('event-title').textContent=p.title;
-  el('event-time').textContent=formatEvent(state.event_at);
+  const seoul=state.preset==='seoul';
+  el('event-time').textContent=seoul?'12/10(목) 18:30 체크인 · 재현':formatEvent(state.event_at);
+  el('demo-tag').textContent=seoul?'실제 행사 장소 · 경로 재현':'가상 일정 데모';
+  el('venue-links').hidden=!seoul;
+  el('seoul-option').disabled=Boolean(uid);
   el('event-place').textContent=p.place;
   el('stage-pill').textContent=labels[state.stage];
   el('visit-note').hidden=state.stage!=='attended';
@@ -117,14 +123,32 @@ function watch(){
       else if(['CHANNEL_ERROR','TIMED_OUT','CLOSED'].includes(status)){setConnection('저장소 연결 · 실시간 재연결 중','waiting');}
     });
 }
+async function calculatePreview(changed){
+  if(!supabase||uid||display)return null;
+  const request=supabase.rpc('preview_departure',{
+    p_preset:changed.preset==='seoul'?'builder':changed.preset,p_event_at:changed.event_at,
+    p_base_eta:changed.base_eta,p_buffer_minutes:changed.buffer_minutes,p_delay_minutes:changed.delay_minutes
+  });
+  const {data,error}=await request.abortSignal(AbortSignal.timeout(3500));
+  return !error&&typeof data==='string'&&Number.isFinite(Date.parse(data))?data:null;
+}
+async function applyPreview(changed){
+  busy=true;paint();
+  if(supabase&&!display){setConnection('Supabase 계산 요청 중','waiting');note('이 예시는 일정 정보를 저장하지 않습니다.');}
+  try{
+    const remote=await calculatePreview(changed).catch(()=>null);
+    changed.depart_at=remote??calculateDeparture(changed);
+    changed.updated_at=new Date().toISOString();
+    useRow(changed);
+    setConnection(remote?'Supabase 실시간 계산 · 저장 안 함':'공개 체험 · 기기에서 계산',remote?'live':'waiting');
+    note(remote?'출발 시각을 Supabase Postgres에서 방금 계산했습니다. 로그인하면 상태를 저장·동기화할 수 있습니다.':display?'두 화면 동기화는 로그인한 뒤 이용하세요.':'서버 계산을 확인하지 못해 기기에서 계산했습니다. 저장·동기화는 로그인 후 이용할 수 있습니다.');
+  }finally{busy=false;paint();}
+}
 async function mutate(update,full=false){
   if(locked())return;
   if(!supabase||!uid){
-    const changed={...(full?{}:state),...update};
-    changed.depart_at=calculateDeparture(changed);
-    changed.updated_at=new Date().toISOString();
-    useRow(changed);
-    note('가상 체험에만 적용했습니다. 저장·다른 화면 동기화는 로그인 후 이용할 수 있습니다.');
+    if(full)clock=null;
+    await applyPreview({...(full?{}:state),...update});
     return;
   }
   busy=true;paint();note('Supabase에 저장 중…');
@@ -138,10 +162,11 @@ async function mutate(update,full=false){
   finally{busy=false;paint();}
 }
 function preview(){
-  busy=false;
-  setConnection(supabase?'공개 체험 · 저장 안 함':'공개 체험 · DB 미연결','waiting');
-  note(display?'두 화면 동기화는 같은 브라우저에서 로그인한 뒤 이용하세요.':'계정 없이 체험할 수 있습니다. 저장·동기화는 로그인 후 이용하세요.');
-  paint();
+  if(seoulDemo&&state.preset!=='seoul'){
+    const s=seed('seoul');
+    useRow({...s,depart_at:calculateDeparture(s)});
+  }
+  return applyPreview({...state});
 }
 async function begin(){
   if(!supabase){preview();return;}
@@ -149,7 +174,7 @@ async function begin(){
     const initial=await supabase.auth.getSession();
     if(initial.error)throw initial.error;
     uid=initial.data.session?.user.id??null;
-    if(!uid){preview();return;}
+    if(!uid){await preview();return;}
     setConnection('Supabase 저장소 연결','waiting');
     let row=await load();
     if(!row){
@@ -160,7 +185,7 @@ async function begin(){
     note('가상 일정이 Supabase에 저장되었습니다.');
     busy=false;paint();watch();
   }catch{
-    uid=null;preview();setConnection('DB 연결 오류 · 체험 모드','error');
+    uid=null;await preview();setConnection('로그인 저장소 연결 오류 · 공개 체험','error');
     note('저장소에 연결하지 못했습니다. 이 화면에서는 체험을 계속할 수 있습니다.');
   }
 }

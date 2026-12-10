@@ -2,6 +2,7 @@ const minute = 60000;
 export const presets = {
   builder: { title:'라임 빌더 모임', place:'가상 라임타워', entrance:'동쪽 정문 · B동 3층', note:'정문에서 엘리베이터를 타고 3층 안내데스크로.', base_eta:34, buffer_minutes:10, hour:19, min:30, day:0 },
   meetup: { title:'모래 디자인 세션', place:'가상 모래 아트홀', entrance:'지하철 연결통로 · 2층 A홀', note:'연결통로 끝 파란 표지판에서 오른쪽 계단으로.', base_eta:27, buffer_minutes:8, hour:20, min:0, day:0 },
+  seoul: { title:'Supabase Builder Day × Devin: Seoul', place:'강남파이낸스플라자 · AB180', entrance:'테헤란로 419 · 20층 AB180', note:'선릉역 10번 출구에서 테헤란로 419로. 건물에 들어가 엘리베이터로 20층.', base_eta:34, buffer_minutes:10, replayAt:'2026-12-10T18:30:00+09:00' },
   tour: { title:'스튜디오 데모', place:'가상 달빛 스튜디오', entrance:'서쪽 출입구 · 1층 로비', note:'건물 서쪽 회전문 옆 방문자 데스크에서 체크인.', base_eta:18, buffer_minutes:12, hour:10, min:30, day:1 }
 };
 export const order=['planned','en_route','arrived','attended'];
@@ -9,6 +10,7 @@ export const labels={planned:'출발 전',en_route:'이동 중',arrived:'도착'
 export function eventFor(preset,now=new Date()){
   const p=presets[preset];
   if(!p)throw new TypeError('Unknown demo event');
+  if(p.replayAt)return new Date(p.replayAt).toISOString();
   const seoul=new Date(now.getTime()+9*3600000);
   const instant=Date.UTC(seoul.getUTCFullYear(),seoul.getUTCMonth(),seoul.getUTCDate()+p.day,p.hour-9,p.min);
   return new Date(instant<=now.getTime() ? instant+86400000 : instant).toISOString();

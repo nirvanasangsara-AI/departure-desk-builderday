@@ -21,3 +21,11 @@ test('mouse dismissal needs three rapid reversals; moving across once does not c
     assert.equal(result.done,i===3);
   }
 });
+
+test('real Seoul replay sends visitors to the verified exit and floor',()=>{
+  const stops=routeSteps('seoul');
+  assert.match(stops[0][0],/10번 출구/);
+  assert.match(stops[1][1],/419번/);
+  assert.equal(stops[2][0],'20층');
+  assert.equal(stops[3][0],'AB180');
+});

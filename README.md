@@ -15,13 +15,18 @@ A departure, travel, and arrival companion for your schedule, even without AI gl
 3. On the control tab, select **교통 지연 +13분**. PostgreSQL recalculates the departure time. The second tab receives the saved update through Supabase Realtime.
 4. Try three motion alerts with **준비 / 지연 / 지금 출발**. From the delayed alert, switch to the alternate route. From the urgent alert, start the journey. Then mark **도착 확인 → 참석 기록**. The saved status is reflected on both tabs. The freeze starts in one corner, then successive cracks give way to falling shards. The delay alert splits two red panels diagonally. Sound accompanies only a deliberately opened preview and can be disabled. Motion is reduced when the operating system requests it.
 
+## 서울 행사 이동 시연
+
+[서울 Builder Day 이동 시연](https://parking-ocr-departure-desk-builderday.nirvana-sangsara.workers.dev/?demo=seoul)은 [Luma 행사 공지](https://luma.com/supabase-builder-day-seoul)의 공개 행사와 AB180 주소를 사용합니다. 선릉역 10번 출구부터 테헤란로 419, 20층 AB180까지 단계별로 확인할 수 있습니다. 위치 조회·교통 시간·공식 체크인은 연결하지 않았습니다. 도보 방향과 건물 안에서는 실제 표지와 안내를 우선하세요.
+
 ## What Supabase does
+The public combined preview calls a read-only Postgres function for each sample departure time. It neither creates an anonymous account nor reads or writes any trip records. Private sample journey storage and cross-tab updates still require sign-in.
 
 Postgres holds each journey and calculates departure as event start minus transit time and check-in buffer. Supabase Auth signs in the demo account with email and password; RLS limits each journey to the authenticated owner. Anonymous sign-ins are disabled. Realtime syncs status and revised departure between tabs of that session.
 
 ## Scope
 
-All venues, routes and schedules shown here are fictional demo presets. No actual Luma feed, calendar writes, GPS, traffic API, native push or background navigation is enabled. The alert is a web preview, not a scheduled iOS notification. No personal records, credentials or existing company code were used.
+The three personal example events are fictional. The combined preview also has a replay of the publicly announced Seoul event destination; its travel times are examples. No actual Luma feed, calendar writes, GPS, traffic API, native push or background navigation is enabled. The alert is a web preview, not a scheduled iOS notification. No personal records, credentials or existing company code were used.
 
 ## Setup
 
