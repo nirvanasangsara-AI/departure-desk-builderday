@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101b1b">
+  <meta name="description" content="일정이 있는 곳까지, 언제 출발해야 할지. Supabase 실시간 동기화로 두 화면의 출발 안내를 함께 바꾸는 가상 일정 데모.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="출발점 · Departure Desk">
+  <meta property="og:description" content="교통 조건이 바뀌면 출발 시각도 바뀝니다. 다음 일정의 출발부터 도착까지 한 화면에서.">
+  <title>출발점 · Departure Desk</title>
+  <link rel="icon" type="image/svg+xml" href="/icon.svg">
+</head>
+<body>
+<header class="topbar wrap">
+  <a class="brand" href="/" aria-label="출발점 홈"><img src="/icon.svg" width="39" height="39" alt=""><span>출발점<small>DEPARTURE DESK</small></span></a>
+  <p class="connection" id="connection" role="status"><span class="dot"></span><span id="connection-text">연결 확인 중</span></p>
+</header>
+<main class="wrap">
+  <section class="intro">
+    <div><p class="eyebrow"><span></span>다음 일정을 위한 이동 비서</p><h1>지금, 나가야 할까?</h1>
+    <p class="intro-copy">일정 시각과 이동·체크인 시간을 한 번에 계산합니다.<br class="desktop"> 조건이 바뀌면 출발 안내가 바로 따라옵니다.</p></div>
+    <span class="demo-tag">가상 일정 데모</span>
+  </section>
+  <div class="layout">
+    <section class="board" aria-labelledby="event-title">
+      <div class="board-main">
+        <div class="board-top"><p class="eyebrow">NEXT UP <span class="divider"></span> 다음 일정</p><span id="stage-pill" class="stage-pill">출발 전</span></div>
+        <h2 id="event-title">라임 빌더 모임</h2>
+        <p class="event-line"><span id="event-time">19:30 시작</span><span class="divider"></span><span id="event-place">가상 라임타워</span></p>
+        <div class="time-block"><p id="leave-label">권장 출발 시각</p><strong id="leave-time">18:46</strong><span>KST</span></div>
+        <p class="advisory" id="advisory" aria-live="polite">이동 34분 + 체크인 여유 10분</p>
+        <div class="steps" aria-label="여정 상태">
+          <span data-step="planned" class="on">일정 확인</span><span data-step="en_route">이동 중</span><span data-step="arrived">도착</span><span data-step="attended">참석 기록</span>
+        </div>
+      </div>
+      <div class="arrival">
+        <div class="pin" aria-hidden="true">◎</div>
+        <div><span>도착 지점</span><strong id="entrance">동쪽 정문 · B동 3층</strong><p id="entrance-note">정문에서 엘리베이터를 타고 3층 안내데스크로.</p></div>
+      </div>
+    </section>
+    <aside class="side" aria-labelledby="scenario-title">
+      <div class="section-label">TRY IT</div><h2 id="scenario-title">상황 바꿔보기</h2>
+      <p class="side-copy">가상 이동 조건으로 출발 시각이 바뀌는 걸 확인하세요.</p>
+      <label for="preset">다음 일정</label>
+      <select id="preset" aria-label="가상 일정" disabled><option value="builder">라임 빌더 모임 · 19:30</option><option value="meetup">모래 디자인 세션 · 20:00</option><option value="tour">스튜디오 데모 · 다음 날 10:30</option></select>
+      <div class="test-grid"><button class="secondary action" id="traffic" type="button" disabled>교통 지연 +13분</button><button class="secondary action" id="test-clock" type="button" disabled>출발 시각 시험</button></div>
+      <button class="primary action" id="advance" type="button" disabled>출발하기</button>
+      <div class="links"><button class="text-button action" id="replay" type="button" disabled>초기화</button><a id="mirror" href="?view=display" target="_blank" rel="noopener">안내 화면 열기 <span aria-hidden="true">↗</span></a></div>
+      <p id="save-status" class="save-status" role="status">가상 일정만 사용합니다.</p>
+    </aside>
+  </div>
+  <section class="footerline">
+    <span><b>Supabase Database</b> 출발 시각 계산 · 상태 저장 <b>Realtime</b> 다른 탭 즉시 반영</span>
+    <span>가상 소요시간 · 알림 화면 시뮬레이션 · 실시간 교통/위치 미연결</span>
+  </section>
+  <noscript>이 데모를 사용하려면 JavaScript를 켜 주세요.</noscript>
+</main>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
